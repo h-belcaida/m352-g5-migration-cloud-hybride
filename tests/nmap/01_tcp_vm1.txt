@@ -1,0 +1,10 @@
+# Nmap 7.80 scan initiated Tue Dec 08 23:13:36 2026 as: "C:\\Program Files (x86)\\Nmap\\nmap.exe" -Pn -sS -p- --min-rate 1000 -oN 01_tcp_vm1.txt <EDGE_PUBLIC_IP>
+Nmap scan report for <EDGE_PUBLIC_IP>
+Host is up (0.33s latency).
+Not shown: 65532 filtered ports
+PORT    STATE SERVICE
+22/tcp  open  ssh
+80/tcp  open  http
+443/tcp open  https
+
+# Nmap done at Tue Dec 08 23:16:08 2026 -- 1 IP address (1 host up) scanned in 153.07 seconds
