@@ -1,0 +1,11 @@
+# Nmap 7.80 scan initiated Wed Dec 09 00:38:28 2026 as: "C:\\Program Files (x86)\\Nmap\\nmap.exe" -Pn -p 22,80,443,5432 -oN 04_vm2_injoignable.txt 10.120.0.3
+Nmap scan report for 10.120.0.3
+Host is up (0.051s latency).
+
+PORT     STATE    SERVICE
+22/tcp   filtered ssh
+80/tcp   filtered http
+443/tcp  filtered https
+5432/tcp filtered postgresql
+
+# Nmap done at Wed Dec 09 00:38:32 2026 -- 1 IP address (1 host up) scanned in 3.78 seconds
