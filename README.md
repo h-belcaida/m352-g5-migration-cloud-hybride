@@ -28,7 +28,7 @@ Le schéma validé en Phase 2 (version Oracle Cloud, adressage prévu à l'époq
 | web-app (VM2) | DigitalOcean, 512 Mo / 10 Go | VPC `10.120.0.3`, wg `10.8.0.3` | Application web Python (service systemd `myapp`) | En service |
 | OPNsense | VMware | LAN `192.168.10.1`, Données `192.168.20.1`, wg `10.8.0.2` | Pare-feu du site, client WireGuard | En service, raccordement au tunnel à valider |
 | ADMIN-SITE | VMware, zone Utilisateurs | `192.168.10.10` | Poste d'administration (Xubuntu) | En service |
-| SRV-DATA | VMware, zone Données | `192.168.20.10` | PostgreSQL, disque chiffré LUKS | À installer |
+| SRV-DATA | VMware, zone Données | `192.168.20.10` | PostgreSQL 16, données sur volume chiffré LUKS | En service |
 
 ## Plan de migration
 
@@ -43,12 +43,14 @@ Solution de secours : si le cloud est indisponible, Edge-VM et web-app sont recr
 | Partie | État | Preuves |
 |--------|------|---------|
 | Machines cloud | Edge-VM et web-app actives sur DigitalOcean | [preuves/digitalOcean/](preuves/digitalOcean/) |
-| Site VMware | OPNsense et ADMIN-SITE en service ; SRV-DATA à installer | [preuves/1-machines/](preuves/1-machines/), [preuves/2-reseau/](preuves/2-reseau/) |
+| Site VMware | OPNsense, ADMIN-SITE et SRV-DATA en service | [preuves/1-machines/](preuves/1-machines/), [preuves/2-reseau/](preuves/2-reseau/) |
 | Réseau | VPC privé entre les deux machines (ping Edge-VM vers web-app sans perte) ; zones Utilisateurs et Données sur le site | [preuves/digitalOcean/](preuves/digitalOcean/), [preuves/5-tests/](preuves/5-tests/) |
 | WireGuard | Serveur sur Edge-VM avec 2 pairs (OPNsense, web-app) ; web-app connectée | [preuves/3-wireguard/](preuves/3-wireguard/), [configs/wg-server.conf](configs/wg-server.conf) |
 | Services exposés | Nginx : redirection 80 vers 443, reverse proxy vers web-app | [preuves/6-services/](preuves/6-services/), [configs/nginx.conf](configs/nginx.conf) |
-| Données | SRV-DATA à installer | |
-| Audit Lynis | Avant durcissement : Edge-VM **59** (263 tests), web-app **62** (255 tests) ; audit "après" à faire | [tests/lynis/avant/](tests/lynis/avant/) |
+| Données | PostgreSQL sur volume LUKS ; web-app s'y connecte via le tunnel (TCP 5432) ; page `/clients` dans [configs/app.py](configs/app.py) | [preuves/7-postgresql/](preuves/7-postgresql/) |
+| Durcissement | Pare-feu cloud DigitalOcean et UFW sur les deux VM ; SSH par clé uniquement | [preuves/2-reseau/](preuves/2-reseau/), [preuves/hardening/](preuves/hardening/) |
+| Tests | Scan Nmap depuis Internet, chiffrement WireGuard (tcpdump), Internet vers web-app bloqué. Écart : SSH d'Edge-VM ouvert à tout Internet | [tests/flux/tests.md](tests/flux/tests.md) |
+| Audit Lynis | Edge-VM **59 → 61**, web-app **62 → 63** (audit "après" non privilégié, à relancer avec `sudo`) | [tests/lynis/](tests/lynis/) |
 
 ## Contenu du dépôt
 
