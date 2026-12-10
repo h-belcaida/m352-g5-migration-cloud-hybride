@@ -25,8 +25,8 @@
 
 ### Résultats
 
-| Test | Attendu |obtenu|
-|---|---|---|
+| Test | Attendu |
+|---|---|
 | 443/tcp | open (Nginx) 
 | 51820/udp | open\|filtered
 | Autres ports TCP | filtered / closed
