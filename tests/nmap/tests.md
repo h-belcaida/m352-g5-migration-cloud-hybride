@@ -25,7 +25,7 @@
 
 ### Résultats
 
-| Test | Attendu |
+| Test | Attendu |obtenu|
 |---|---|---|
 | 443/tcp | open (Nginx) 
 | 51820/udp | open\|filtered
