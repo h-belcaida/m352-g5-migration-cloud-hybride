@@ -1,4 +1,4 @@
-# Documentation – Infrastructure DigitalOcean (Edge-VM + web-app)
+# Infrastructure DigitalOcean (Edge-VM et web-app)
 
 Documentation technique de la configuration réseau de deux Droplets DigitalOcean dans la région SFO2, reliés par un VPC privé et un tunnel WireGuard.
 
@@ -124,7 +124,7 @@ La page réseau de web-app indique deux points importants :
 2. L'Edge-VM relaie la requête vers `10.120.0.3` (web-app) via le VPC, ou via le tunnel WireGuard `10.8.0.0/24`.
 3. web-app répond à l'Edge-VM, qui renvoie la réponse au client.
 
-La mise en place du relais (reverse proxy, redirection de ports, etc.) n'étant pas visible dans les captures, elle reste à documenter.
+Le relais est assuré par Nginx sur Edge-VM (reverse proxy HTTPS vers `10.120.0.3:5000`) : voir [configs/nginx.conf](../configs/nginx.conf).
 
 ## 10. Commandes de vérification
 

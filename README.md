@@ -1,83 +1,89 @@
 # Migration sécurisée vers une architecture Cloud hybride
 
 Projet du module M352 "Sécurité de la virtualisation et du Cloud Computing" (ENSIASD), groupe G5, sous-groupe A, sujet 6.
-Migration progressive d'un SI local vers le cloud public (DigitalOcean), avec les données sensibles gardées sur site et un tunnel WireGuard chiffré entre les deux.
+Encadrant : Pr. Mohamed Amine AGALIT.
 
-## Changement de fournisseur cloud
+Migration d'un système d'information local vers une architecture hybride : les services exposés et l'application passent sur le cloud public (DigitalOcean), les données sensibles restent sur site (VMware) sur un volume chiffré, et un tunnel WireGuard chiffré relie les deux.
 
-L'architecture validée en Phase 2 était prévue sur Oracle Cloud (Always Free). La partie cloud est désormais déployée sur **DigitalOcean** (région SFO2), avec le même principe : une machine exposée, une machine interne sans IP publique, et le site on-premise relié par WireGuard. Sur Oracle Cloud, VM1 avait été créée mais la création de VM2 était bloquée par le manque de capacité Ampere A1 ; les captures de cette première étape restent dans [preuves/1-machines/](preuves/1-machines/).
+## Livrables
 
-## Architecture actuelle
+| Livrable | Emplacement |
+|---|---|
+| Rapport final (PDF) | [livrables/rapport-final-G5-sujet6.pdf](livrables/rapport-final-G5-sujet6.pdf) |
+| Présentation (PowerPoint et PDF) | [livrables/](livrables/) |
+| Architecture finale | [docs/architecture.png](docs/architecture.png) (source : [docs/architecture.svg](docs/architecture.svg)) |
+| Procédure de lancement et de reproduction | [docs/procedure-reproduction.md](docs/procedure-reproduction.md) |
+| Scripts et fichiers de configuration | [configs/](configs/) |
+| Preuves et captures | [preuves/](preuves/README.md) |
+| Tests et résultats | [tests/](tests/README.md) |
+
+## Architecture finale
 
 ![Architecture hybride DigitalOcean](docs/architecture.png)
 
-Source modifiable : [docs/architecture_hybride_digitalocean.svg](docs/architecture_hybride_digitalocean.svg).
+- **Seule Edge-VM est exposée sur Internet.** Elle termine HTTPS (Nginx) et relaie les requêtes vers web-app par le réseau privé du VPC.
+- **web-app n'a pas d'IP publique** ("Private-only") ni de NAT Gateway. Seule Edge-VM peut la joindre.
+- **Le tunnel WireGuard** (`10.8.0.0/24`, UDP 51820) relie Edge-VM (serveur), web-app et OPNsense.
+- **Les données restent sur site.** PostgreSQL tourne sur SRV-DATA, dans la zone Données derrière OPNsense, sur un volume chiffré LUKS. Seule web-app y accède, par le tunnel, sur le port 5432.
 
-- **Seule Edge-VM est exposée** : elle reçoit le trafic HTTPS et le relaie vers web-app par le réseau privé du VPC.
-- **web-app n'a pas d'IP publique** ("Private-only") et pas de NAT Gateway : elle ne peut ni être jointe depuis Internet ni y sortir directement. Son administration passe par Edge-VM.
-- **Le tunnel WireGuard** (`10.8.0.0/24`, UDP 51820) relie le cloud et le site ; Edge-VM est le serveur.
-- **Les données sensibles restent sur site**, dans la zone Données derrière OPNsense.
+| Machine | Emplacement | Adressage | Rôle |
+|---|---|---|---|
+| Edge-VM | DigitalOcean, 1 Go / 25 Go | IP publique, VPC `10.120.0.2`, wg `10.8.0.1` | Nginx HTTPS, reverse proxy, serveur WireGuard |
+| web-app | DigitalOcean, 512 Mo / 10 Go | VPC `10.120.0.3`, wg `10.8.0.3` | Application web Python (service systemd `myapp`) |
+| OPNsense | VMware | LAN `192.168.10.1`, Données `192.168.20.1`, wg `10.8.0.2` | Pare-feu du site, client WireGuard |
+| ADMIN-SITE | VMware, zone Utilisateurs | `192.168.10.10` | Poste d'administration (Xubuntu) |
+| SRV-DATA | VMware, zone Données | `192.168.20.10` | PostgreSQL 16 sur volume chiffré LUKS |
 
-Le schéma validé en Phase 2 (version Oracle Cloud, adressage prévu à l'époque) reste disponible pour l'historique : [docs/architecture-v1-oci.png](docs/architecture-v1-oci.png).
+## Contrôles de sécurité
 
-## Machines
+| Contrôle | Mise en œuvre |
+|---|---|
+| Réduction de l'exposition | Une seule machine avec IP publique ; web-app "Private-only" |
+| Filtrage | Pare-feu cloud DigitalOcean, UFW sur les deux VM (refus par défaut), règles OPNsense |
+| Chiffrement en transit | WireGuard entre le cloud et le site ; HTTPS (TLS 1.2 / 1.3) vers les utilisateurs |
+| Chiffrement au repos | Volume LUKS2 pour PostgreSQL, phrase secrète demandée au démarrage |
+| Accès à la base | Une seule source autorisée (`10.8.0.3/32`), SCRAM-SHA-256, rôle avec droit `SELECT` seul |
+| Durcissement | SSH par clé uniquement, connexion `root` interdite, compte nominatif, mises à jour |
 
-| Machine | Emplacement | Adressage | Rôle | État |
-|---------|-------------|-----------|------|------|
-| Edge-VM (VM1) | DigitalOcean, 1 Go / 25 Go | IP publique, VPC `10.120.0.2`, wg `10.8.0.1` | Nginx HTTPS (certificat autosigné), reverse proxy, serveur WireGuard | En service |
-| web-app (VM2) | DigitalOcean, 512 Mo / 10 Go | VPC `10.120.0.3`, wg `10.8.0.3` | Application web Python (service systemd `myapp`) | En service |
-| OPNsense | VMware | LAN `192.168.10.1`, Données `192.168.20.1`, wg `10.8.0.2` | Pare-feu du site, client WireGuard | En service, raccordement au tunnel à valider |
-| ADMIN-SITE | VMware, zone Utilisateurs | `192.168.10.10` | Poste d'administration (Xubuntu) | En service |
-| SRV-DATA | VMware, zone Données | `192.168.20.10` | PostgreSQL 16, données sur volume chiffré LUKS | En service |
+## Résultats des tests
 
-## Plan de migration
+| Test | Résultat |
+|---|---|
+| Scan Nmap d'Edge-VM depuis Internet | Seuls 22 (SSH par clé), 80 (redirection) et 443 ouverts en TCP ; 51820/udp furtif |
+| web-app depuis Internet | Injoignable (tous les ports filtrés) |
+| Chiffrement du tunnel (tcpdump) | Message lisible sur `wg0`, illisible sur le réseau |
+| Accès de web-app à PostgreSQL | Connexion réussie par le tunnel |
+| LUKS après redémarrage | Volume remonté, PostgreSQL en ligne |
+| SSH par mot de passe | Refusé |
+| Lynis avant / après | Edge-VM 59 → **61**, web-app 62 → **63** |
 
-1. **Vague 1** : les services exposés passent sur Edge-VM.
-2. **Vague 2** : les services internes passent sur web-app.
-3. **Vague 3** : les données sensibles restent sur site, accessibles uniquement depuis web-app via le tunnel (port 5432).
-
-Solution de secours : si le cloud est indisponible, Edge-VM et web-app sont recréées dans VMware avec le même plan d'adressage.
-
-## Avancement
-
-| Partie | État | Preuves |
-|--------|------|---------|
-| Machines cloud | Edge-VM et web-app actives sur DigitalOcean | [preuves/digitalOcean/](preuves/digitalOcean/) |
-| Site VMware | OPNsense, ADMIN-SITE et SRV-DATA en service | [preuves/1-machines/](preuves/1-machines/), [preuves/2-reseau/](preuves/2-reseau/) |
-| Réseau | VPC privé entre les deux machines (ping Edge-VM vers web-app sans perte) ; zones Utilisateurs et Données sur le site | [preuves/digitalOcean/](preuves/digitalOcean/), [preuves/5-tests/](preuves/5-tests/) |
-| WireGuard | Serveur sur Edge-VM avec 2 pairs (OPNsense, web-app) ; web-app connectée | [preuves/3-wireguard/](preuves/3-wireguard/), [configs/wg-server.conf](configs/wg-server.conf) |
-| Services exposés | Nginx : redirection 80 vers 443, reverse proxy vers web-app | [preuves/6-services/](preuves/6-services/), [configs/nginx.conf](configs/nginx.conf) |
-| Données | PostgreSQL sur volume LUKS ; web-app s'y connecte via le tunnel (TCP 5432) ; page `/clients` dans [configs/app.py](configs/app.py) | [preuves/7-postgresql/](preuves/7-postgresql/) |
-| Durcissement | Pare-feu cloud DigitalOcean et UFW sur les deux VM ; SSH par clé uniquement | [preuves/2-reseau/](preuves/2-reseau/), [preuves/hardening/](preuves/hardening/) |
-| Tests | Scan Nmap depuis Internet, chiffrement WireGuard (tcpdump), Internet vers web-app bloqué. Écart : SSH d'Edge-VM ouvert à tout Internet | [tests/flux/tests.md](tests/flux/tests.md) |
-| Audit Lynis | Edge-VM **59 → 61**, web-app **62 → 63** (audit "après" non privilégié, à relancer avec `sudo`) | [tests/lynis/](tests/lynis/) |
+Détails : [tests/README.md](tests/README.md).
 
 ## Contenu du dépôt
 
 | Dossier | Contenu |
-|---------|---------|
-| [configs/](configs/) | Nginx (`nginx.conf`), WireGuard (`wg-server.conf`, `wg-client.conf`, `vm-web-wireguard.conf`), service systemd (`myAppService`), données fictives (`donnees-fictives.sql`) |
-| [docs/](docs/) | Schéma d'architecture actuel (PNG + source SVG), schéma V1 Oracle, avancement, procédures WireGuard |
-| [preuves/](preuves/README.md) | Captures rangées par partie, et [documentation de l'infrastructure DigitalOcean](preuves/digitalOcean/Documentation%20%E2%80%93%20Infrastructure%20DigitalOcean%20%28Edge-VM%20%2B%20web-app%29.md) |
-| [tests/](tests/) | Tests à réaliser ([tests.md](tests/tests.md)) et audits Lynis ([lynis/](tests/lynis/)) |
+|---|---|
+| [livrables/](livrables/) | Rapport final et présentation |
+| [docs/](docs/) | Architecture, [procédure de reproduction](docs/procedure-reproduction.md), [infrastructure DigitalOcean](docs/infrastructure-digitalocean.md), [journal SRV-DATA / PostgreSQL](docs/journal-srv-data-postgresql.md), [historique Oracle Cloud](docs/historique-oci/) |
+| [configs/](configs/) | Nginx (`nginx.conf`), WireGuard (`wg-edge-vm.conf`, `wg-web-app.conf`, `wg-opnsense.conf`), application (`app.py`, `myapp.service`), données fictives (`donnees-fictives.sql`) |
+| [preuves/](preuves/README.md) | Captures rangées par partie |
+| [tests/](tests/README.md) | Nmap, tcpdump, test de flux, audits Lynis |
 
-Fichiers de la première étape Oracle Cloud, conservés pour l'historique : [configs/nginx-vm1.conf](configs/nginx-vm1.conf), [configs/wg0-vm1.conf.example](configs/wg0-vm1.conf.example), [docs/wireguard-ocinstance.md](docs/wireguard-ocinstance.md).
+## Historique : changement de fournisseur cloud
 
-## Technologies
-
-DigitalOcean, VMware, OPNsense, WireGuard, Nginx, Python (systemd), PostgreSQL, LUKS, Lynis.
+L'architecture validée en phase 2 était prévue sur Oracle Cloud (Always Free). La première machine y a été créée, mais la seconde a été refusée faute de capacité Ampere A1. La partie cloud a été déployée sur DigitalOcean avec les mêmes principes de sécurité. Les fichiers de cette première étape sont conservés dans [docs/historique-oci/](docs/historique-oci/).
 
 ## Équipe
 
 | Membre | Rôle |
 |--------|------|
-| Haitam BELCAIDA (coordinateur) | Coordination et architecture, choix des outils et technologies, rapport, présentation, dépôt Git |
-| Mohammed ELFADLAOUI | Création des VM (cloud et VMware) |
-| Issam ELBAY | PostgreSQL et chiffrement LUKS sur SRV-DATA |
-| Marouane BEKKAOUI | Réseau cloud, règles de filtrage, règles OPNsense |
-| Abderemane ABDALLAH | Tunnel WireGuard |
+| Haitam BELCAIDA (coordinateur) | Coordination et architecture, choix des outils, rapport, présentation, dépôt Git |
+| Mohammed ELFADLAOUI | Création des machines (cloud et VMware), SRV-DATA |
+| Issam ELBAY | PostgreSQL et chiffrement LUKS, application web, tunnel WireGuard, durcissement SSH |
+| Marouane BEKKAOUI | Réseau cloud, règles de filtrage (DigitalOcean, UFW, OPNsense) |
+| Abderemane ABDALLAH | Mise en place initiale du tunnel WireGuard |
 | Hajar LAQLIB | Tests et preuves |
 
 ## Sécurité du dépôt
 
-Dépôt public : aucune clé privée ni mot de passe. Les adresses IP publiques doivent être remplacées par des valeurs fictives (`<EDGE_PUBLIC_IP>`) et floutées dans les captures.
+Aucun mot de passe, jeton, clé privée ni secret n'est publié. Les clés privées sont remplacées par des valeurs fictives, l'adresse IP publique par `<EDGE_PUBLIC_IP>`, et les captures sont masquées.

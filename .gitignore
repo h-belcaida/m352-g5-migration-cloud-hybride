@@ -6,3 +6,6 @@
 *.ova
 .env
 .DS_Store
+
+# Livrables (rapport et présentation)
+!livrables/*.pdf

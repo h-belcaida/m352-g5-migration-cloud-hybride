@@ -184,7 +184,7 @@ Deuxième requête exécutée :
 
 Résultat : connectivity_test = 1, une ligne retournée. Le mot de passe est saisi au prompt, jamais inclus dans la commande ou le dépôt.
 
-![Connexion distante PostgreSQL validée depuis web-app](../preuves/7-postgresql/connexion-postgresql.png)
+![Connexion distante PostgreSQL validée depuis web-app](../preuves/4-donnees/connexion-postgresql.png)
 
 ## Routage WireGuard et pare-feu
 
@@ -239,7 +239,7 @@ Au cours de la mise en place, des timeouts TCP, échecs de handshake WireGuard, 
 
 ## Inventaire des captures effectivement incluses
 
-Le dossier `preuves/7-postgresql/` comprend actuellement **14 captures réussies relues**. Les captures répétées, états initiaux ou erronés, éditeurs non enregistrés et formulaires de règles encore en édition ont été écartés.
+Le dossier `preuves/4-donnees/` comprend actuellement **15 captures réussies relues**. Les captures répétées, états initiaux ou erronés, éditeurs non enregistrés et formulaires de règles encore en édition ont été écartés.
 
 ### PostgreSQL, pare-feu et accès distant
 
@@ -249,6 +249,7 @@ Le dossier `preuves/7-postgresql/` comprend actuellement **14 captures réussies
 - `08-creation-role-et-base.png` — rôle `cloudsec_app` et base `cloudsec` créés.
 - `09-postgresql-ecoute-reseau.png` — PostgreSQL écoute sur `192.168.20.10:5432`.
 - `connexion-postgresql.png` — connexion depuis web-app et `SELECT 1` réussi.
+- `table-client-create.png` — création de la table `clients` (données fictives) et `GRANT SELECT` au rôle applicatif.
 
 ### Volume LUKS et démarrage persistant
 

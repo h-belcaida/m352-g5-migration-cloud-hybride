@@ -6,7 +6,7 @@ uniquement à l'intérieur du tunnel**.
 
 ### Contexte du test
 - Tunnel WireGuard entre **Edge-VM** (10.8.0.1) et **web-app** (10.8.0.3).
-- Le transport chiffré passe par le réseau privé `10.120.0.0/24`
+- Le transport chiffré passe par le réseau privé `10.120.0.0/20`
   (interface `eth1` sur Edge-VM, UDP 51820).
 - Un message de test (`TEXTE_SECRET_TEST`) est envoyé avec `netcat`
   de Edge-VM vers web-app (port TCP 9999) à travers le tunnel.
