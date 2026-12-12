@@ -2,6 +2,7 @@
 
 Projet du module M352 "Sécurité de la virtualisation et du Cloud Computing" (ENSIASD), groupe G5, sous-groupe A, sujet 6.
 Encadrant : Pr. Mohamed Amine AGALIT.
+Dépôt Git : https://github.com/h-belcaida/m352-g5-migration-cloud-hybride
 
 Migration d'un système d'information local vers une architecture hybride : les services exposés et l'application passent sur le cloud public (DigitalOcean), les données sensibles restent sur site (VMware) sur un volume chiffré, et un tunnel WireGuard chiffré relie les deux.
 

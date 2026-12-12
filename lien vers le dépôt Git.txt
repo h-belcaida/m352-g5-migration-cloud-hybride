@@ -1,0 +1,2 @@
+Dépôt Git du projet M352, groupe G5, sujet 6 :
+https://github.com/h-belcaida/m352-g5-migration-cloud-hybride
