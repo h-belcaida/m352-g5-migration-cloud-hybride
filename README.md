@@ -11,7 +11,7 @@ Migration d'un système d'information local vers une architecture hybride : les 
 | Livrable | Emplacement |
 |---|---|
 | Rapport final (PDF) | [livrables/rapport-final-G5-sujet6.pdf](livrables/rapport-final-G5-sujet6.pdf) |
-| Présentation (PowerPoint et PDF) | [livrables/](livrables/) |
+| Présentation (PowerPoint et PDF) | [livrables/presentation-G5-sujet6.pptx](livrables/presentation-G5-sujet6.pptx), [livrables/presentation-G5-sujet6.pdf](livrables/presentation-G5-sujet6.pdf) |
 | Architecture finale | [docs/architecture.png](docs/architecture.png) (source : [docs/architecture.svg](docs/architecture.svg)) |
 | Procédure de lancement et de reproduction | [docs/procedure-reproduction.md](docs/procedure-reproduction.md) |
 | Scripts et fichiers de configuration | [configs/](configs/) |
@@ -65,6 +65,7 @@ Détails : [tests/README.md](tests/README.md).
 | Dossier | Contenu |
 |---|---|
 | [livrables/](livrables/) | Rapport final et présentation |
+| [lien-depot-git.txt](lien-depot-git.txt) | Lien vers le dépôt Git |
 | [docs/](docs/) | Architecture, [procédure de reproduction](docs/procedure-reproduction.md), [infrastructure DigitalOcean](docs/infrastructure-digitalocean.md), [journal SRV-DATA / PostgreSQL](docs/journal-srv-data-postgresql.md), [historique Oracle Cloud](docs/historique-oci/) |
 | [configs/](configs/) | Nginx (`nginx.conf`), WireGuard (`wg-edge-vm.conf`, `wg-web-app.conf`, `wg-opnsense.conf`), application (`app.py`, `myapp.service`), données fictives (`donnees-fictives.sql`) |
 | [preuves/](preuves/README.md) | Captures rangées par partie |
